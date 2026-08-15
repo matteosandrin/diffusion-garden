@@ -5,6 +5,8 @@ on:
     branches: [master]
     paths:
       - "frontend/**"
+      - ".github/workflows/deploy-frontend.yml"
+  workflow_dispatch:
 
 permissions:
   pages: write
@@ -37,7 +39,7 @@ jobs:
         run: npm run build
         working-directory: frontend
         env:
-          VITE_API_HOST: ${{ secrets.VITE_API_HOST }}
+          VITE_API_HOST: https://api.diffusion.sandr.in
 
       - name: Copy index.html to 404.html for SPA routing
         run: cp dist/index.html dist/404.html

@@ -26,7 +26,7 @@ export function EmptyState() {
           style={{ color: "var(--text-primary)" }}
         >
           <span className="text-2xl">🌻</span>
-          <span className="">diffusion.garden</span>
+          <span className="">diffusion garden</span>
           <span className="text-2xl">🌻</span>
         </h1>
 

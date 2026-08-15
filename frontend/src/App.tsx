@@ -338,7 +338,7 @@ function CanvasRoute() {
                 color: "var(--text-primary)",
               }}
             >
-              diffusion.garden
+              diffusion garden
             </Link>
             <span className="text-xl">🌻</span>
           </div>
@@ -373,7 +373,7 @@ function PageVisitTracker() {
   const getReferrer = () => {
     const referrer = document.referrer;
     if (
-      referrer.includes("diffusion.garden") ||
+      referrer.includes("diffusion.sandr.in") ||
       referrer.includes("localhost")
     ) {
       return null;

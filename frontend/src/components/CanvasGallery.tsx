@@ -56,7 +56,7 @@ export function CanvasGallery({
             style={{ color: "var(--text-primary)" }}
           >
             <span className="text-2xl">🌻</span>
-            <span>diffusion.garden</span>
+            <span>diffusion garden</span>
             <span className="text-2xl">🌻</span>
           </h1>
           <p

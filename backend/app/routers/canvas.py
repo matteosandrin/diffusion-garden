@@ -57,6 +57,18 @@ def extract_image_ids(nodes: list[dict[str, Any]] | None) -> list[str]:
     return image_ids
 
 
+def with_current_image_urls(nodes: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """Return a copy of nodes with image URLs on the current public domain."""
+    return [
+        (
+            {**node, "data": bucket.with_current_image_url(node["data"])}
+            if node.get("data")
+            else node
+        )
+        for node in nodes or []
+    ]
+
+
 def extract_thumbnail_url(nodes: list[dict[str, Any]] | None) -> str | None:
     """Extract the first generated image URL, or if not found, any image URL from canvas nodes."""
     if not nodes:
@@ -95,7 +107,7 @@ async def list_canvases(request: Request, db: Session = Depends(get_db)):
     return [
         CanvasSummary(
             id=canvas.id,
-            thumbnailUrl=extract_thumbnail_url(canvas.nodes),
+            thumbnailUrl=extract_thumbnail_url(with_current_image_urls(canvas.nodes)),
             nodeCount=len(canvas.nodes) if canvas.nodes else 0,
             createdAt=canvas.created_at.isoformat() if canvas.created_at else "",
             updatedAt=canvas.updated_at.isoformat() if canvas.updated_at else "",
@@ -125,7 +137,7 @@ async def get_canvas(request: Request, canvas_id: str, db: Session = Depends(get
 
     return CanvasResponse(
         id=canvas.id,
-        nodes=canvas.nodes or [],
+        nodes=with_current_image_urls(canvas.nodes),
         edges=canvas.edges or [],
         viewport=canvas.viewport or {"x": 0, "y": 0, "zoom": 1},
         createdAt=canvas.created_at.isoformat() if canvas.created_at else "",

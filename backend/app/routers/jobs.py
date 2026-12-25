@@ -10,6 +10,7 @@ from ..models import Job
 from ..services import get_job_processor
 from ..config import get_settings
 from ..rate_limiter import limiter
+from ..utils import bucket
 from .settings import TextModelId, ImageModelId, DEFAULT_TEXT_MODEL, DEFAULT_IMAGE_MODEL
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -137,7 +138,9 @@ async def stream_job(
     if job.status == "completed":
 
         async def completed_stream():
-            yield format_sse("done", {"result": job.result_data})
+            yield format_sse(
+                "done", {"result": bucket.with_current_image_url(job.result_data)}
+            )
 
         return make_streaming_response(completed_stream())
 
@@ -226,7 +229,7 @@ async def get_jobs_for_block(
             blockId=job.block_id,
             type=job.type,
             status=job.status,
-            result=job.result_data,
+            result=bucket.with_current_image_url(job.result_data),
             error=job.error,
         )
         for job in jobs
@@ -250,6 +253,6 @@ async def get_job(
         blockId=job.block_id,
         type=job.type,
         status=job.status,
-        result=job.result_data,
+        result=bucket.with_current_image_url(job.result_data),
         error=job.error,
     )

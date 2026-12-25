@@ -18,6 +18,20 @@ r2_client = boto3.client(
 )
 
 
+def build_image_url(filename: str) -> str:
+    return f"{settings.r2_public_url}/{filename}"
+
+
+def with_current_image_url(data: dict | None) -> dict | None:
+    """Return a copy of data with imageUrl on the current public domain."""
+    image_url = (data or {}).get("imageUrl")
+    # Do not change empty values, base64 data or local paths
+    if not image_url or not image_url.startswith(("http://", "https://")):
+        return data
+    filename = image_url.rsplit("/", 1)[-1]
+    return {**data, "imageUrl": build_image_url(filename)}
+
+
 async def upload_image_and_record(content: bytes, content_type: str, db: Session):
     image_id = str(uuid.uuid4())
     r2_key = f"{image_id}.{content_type.split('/')[1]}"
@@ -33,7 +47,7 @@ async def upload_image_and_record(content: bytes, content_type: str, db: Session
             "Expires": datetime.now(UTC) + timedelta(days=365),
         },
     )
-    image_url = f"{settings.r2_public_url}/{r2_key}"
+    image_url = build_image_url(r2_key)
     # create image record in db
     image_record = Image(
         id=image_id,

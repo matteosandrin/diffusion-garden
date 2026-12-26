@@ -45,7 +45,7 @@ class AIService:
         prompt: str,
         input_text: str | None = None,
         image_urls: list[str] | None = None,
-        model: str = "gpt-5.1",
+        model: str = "gpt-6.2-sol",
     ) -> AsyncIterator[str | TokenUsage]:
         """
         Run a prompt with optional input text and/or images integrated into it.
@@ -56,7 +56,7 @@ class AIService:
             prompt: The prompt/instruction to run
             input_text: Optional input text to integrate into the prompt
             image_urls: Optional list of image URLs (will be fetched and converted to base64)
-            model: The OpenAI model to use (gpt-5.1, gpt-4o, or gpt-4o-mini)
+            model: The OpenAI model to use for text generation
 
         Yields:
             Text chunks as they are generated, then TokenUsage at the end
@@ -77,7 +77,6 @@ class AIService:
         stream = await self.openai_client.chat.completions.create(
             model=model,
             messages=messages,
-            temperature=0.7,
             stream=True,
             stream_options={"include_usage": True},
         )
@@ -99,7 +98,7 @@ class AIService:
         prompt: str,
         input: str | None = None,
         image_urls: list[str] | None = None,
-        model: str = "gemini-3-pro-image-preview",
+        model: str = "gemini-nano-banana-3",
         is_variation: bool = False,
     ) -> tuple[bytes, str, TokenUsage]:
         """
@@ -110,12 +109,14 @@ class AIService:
             prompt: Text description of the image to generate
             input: Optional input text to integrate into the prompt
             image_urls: Optional list of image URLs (will be fetched and converted to base64)
-            model: The Gemini model to use for image generation
-            is_variation: If True, randomize the seed to generate variations
+            model: The Gemini or OpenAI model to use for image generation
+            is_variation: If True, randomize the seed to generate variations (Gemini only)
 
         Returns:
-            Tuple of (PIL Image object, mime_type, TokenUsage)
+            Tuple of (image bytes, mime_type, TokenUsage)
         """
+        if model.startswith("gpt-image"):
+            return await self._generate_openai_image(prompt, input, image_urls, model)
         if not self.gemini_client:
             raise ValueError("Google API key not configured")
         contents = []
@@ -176,6 +177,43 @@ class AIService:
             except (AttributeError, ValueError):
                 continue
         raise ValueError("No image generated in response")
+
+    async def _generate_openai_image(
+        self,
+        prompt: str,
+        input: str | None,
+        image_urls: list[str] | None,
+        model: str,
+    ) -> tuple[bytes, str, TokenUsage]:
+        """Generate an image with OpenAI. Input images use the edit endpoint."""
+        if not self.openai_client:
+            raise ValueError("OpenAI API key not configured")
+        full_prompt = "\n\n".join(text for text in (prompt, input) if text)
+        if image_urls:
+            images = []
+            for index, image_url in enumerate(image_urls):
+                response = requests.get(image_url)
+                response.raise_for_status()
+                mime_type = response.headers.get("Content-Type", "image/png")
+                images.append((f"image-{index}", response.content, mime_type))
+            result = await self.openai_client.images.edit(
+                model=model, prompt=full_prompt, image=images
+            )
+        else:
+            result = await self.openai_client.images.generate(
+                model=model, prompt=full_prompt
+            )
+        usage = TokenUsage()
+        if result.usage:
+            usage = TokenUsage(
+                input_tokens=result.usage.input_tokens,
+                output_tokens=result.usage.output_tokens,
+                total_tokens=result.usage.total_tokens,
+            )
+        if not result.data or not result.data[0].b64_json:
+            raise ValueError("No image in response")
+        # The API returns PNG unless output_format is set
+        return base64.b64decode(result.data[0].b64_json), "image/png", usage
 
 
 # Singleton instance

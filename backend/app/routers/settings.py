@@ -8,20 +8,38 @@ from ..rate_limiter import limiter
 router = APIRouter(prefix="/settings", tags=["settings"])
 settings = get_settings()
 
-TextModelId = Literal["gpt-5.1", "gpt-4.1", "gpt-4.1-mini", "gpt-4o", "gpt-4o-mini"]
-ImageModelId = Literal["gemini-3-pro-image-preview", "gemini-2.5-flash-image"]
+TextModelId = Literal["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"]
+ImageModelId = Literal[
+    "gemini-3-pro-image",
+    "gemini-nano-banana-3",
+    "gpt-image-2.6-sunburst",
+    "gpt-image-2.6-flare",
+]
 
 TEXT_MODEL_LABELS = {
-    "gpt-5.1": "GPT-5.1",
-    "gpt-4.1": "GPT-4.1",
-    "gpt-4.1-mini": "GPT-4.1 mini",
-    "gpt-4o": "GPT-4o",
-    "gpt-4o-mini": "GPT-4o mini",
+    "gpt-6.3-astra": "GPT-6.3 Astra",
+    "gpt-6.2-sol": "GPT-6.2 Sol",
+    "gpt-6.1-terra": "GPT-6.1 Terra",
+    "gpt-6-luna": "GPT-6 Luna",
 }
 
 IMAGE_MODEL_LABELS = {
-    "gemini-3-pro-image-preview": "Nano Banana Pro",
-    "gemini-2.5-flash-image": "Nano Banana",
+    "gemini-3-pro-image": "Nano Banana Pro",
+    "gemini-nano-banana-3": "Nano Banana 3",
+    "gpt-image-2.6-sunburst": "GPT Image 2.6 Sunburst",
+    "gpt-image-2.6-flare": "GPT Image 2.6 Flare",
+}
+
+# Saved canvases can contain these model IDs. Do not remove entries.
+RETIRED_MODELS: dict[str, TextModelId | ImageModelId] = {
+    "gpt-5.1": "gpt-6.2-sol",
+    "gpt-4.1": "gpt-6-luna",
+    "gpt-4.1-mini": "gpt-6-luna",
+    "gpt-4o": "gpt-6-luna",
+    "gpt-4o-mini": "gpt-6-luna",
+    "gemini-3-pro-image-preview": "gemini-3-pro-image",
+    "gemini-2.5-flash-image": "gemini-nano-banana-3",
+    "gemini-2.0-flash-preview-image-generation": "gemini-nano-banana-3",
 }
 
 AVAILABLE_TEXT_MODELS = [
@@ -34,8 +52,8 @@ AVAILABLE_IMAGE_MODELS = [
     for model_id in get_args(ImageModelId)
 ]
 
-DEFAULT_TEXT_MODEL: TextModelId = "gpt-5.1"
-DEFAULT_IMAGE_MODEL: ImageModelId = "gemini-2.5-flash-image"
+DEFAULT_TEXT_MODEL: TextModelId = "gpt-6.2-sol"
+DEFAULT_IMAGE_MODEL: ImageModelId = "gemini-nano-banana-3"
 
 
 class ModelOption(BaseModel):

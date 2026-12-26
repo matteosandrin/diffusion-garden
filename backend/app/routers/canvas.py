@@ -7,6 +7,7 @@ from ..database import get_db
 from ..models import Canvas, Image
 from ..config import get_settings
 from ..rate_limiter import limiter
+from .settings import RETIRED_MODELS
 from sqlalchemy import func
 
 router = APIRouter(prefix="/canvas", tags=["canvas"])
@@ -66,6 +67,18 @@ def with_current_image_urls(nodes: list[dict[str, Any]] | None) -> list[dict[str
             else node
         )
         for node in nodes or []
+    ]
+
+
+def with_current_models(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return a copy of nodes with retired models replaced."""
+    return [
+        (
+            {**node, "data": {**node["data"], "model": RETIRED_MODELS[model]}}
+            if (model := (node.get("data") or {}).get("model")) in RETIRED_MODELS
+            else node
+        )
+        for node in nodes
     ]
 
 
@@ -137,7 +150,7 @@ async def get_canvas(request: Request, canvas_id: str, db: Session = Depends(get
 
     return CanvasResponse(
         id=canvas.id,
-        nodes=with_current_image_urls(canvas.nodes),
+        nodes=with_current_models(with_current_image_urls(canvas.nodes)),
         edges=canvas.edges or [],
         viewport=canvas.viewport or {"x": 0, "y": 0, "zoom": 1},
         createdAt=canvas.created_at.isoformat() if canvas.created_at else "",

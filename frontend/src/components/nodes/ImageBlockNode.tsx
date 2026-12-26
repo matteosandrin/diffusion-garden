@@ -224,7 +224,6 @@ function ImageBlockNodeComponent({ id, data, selected }: NodeProps) {
       },
       {
         prompt: store.prompts.image_to_json,
-        model: models.textModels.find((model) => model.id === "gpt-5.1")?.id,
         sourceBlockId: id,
         autoRun: true,
       },
@@ -239,7 +238,7 @@ function ImageBlockNodeComponent({ id, data, selected }: NodeProps) {
       sourceHandle: null,
       targetHandle: null,
     });
-  }, [id, blockData.imageUrl, addTextBlock, models.textModels]);
+  }, [id, blockData.imageUrl, addTextBlock]);
 
   const handleVariations = useCallback(() => {
     if (!promptFromInput) return;
